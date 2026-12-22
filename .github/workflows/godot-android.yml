@@ -7,6 +7,10 @@ on:
       - 'godot/**'
       - '.github/workflows/godot-android.yml'
 
+concurrency:
+  group: godot-android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   export-android:
     runs-on: ubuntu-24.04
