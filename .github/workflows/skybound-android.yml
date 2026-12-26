@@ -31,6 +31,8 @@ jobs:
           unzip -q /tmp/godot.zip -d /tmp/godot
           chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
           echo "/tmp/godot" >> "$GITHUB_PATH"
+          ln -sf /tmp/godot/Godot_v4.8-stable_linux.x86_64 /usr/local/bin/godot
+          /usr/local/bin/godot --version
       - name: Install Android export templates
         run: |
           mkdir -p ~/.local/share/godot/export_templates/4.8.stable
@@ -44,9 +46,9 @@ jobs:
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
           mkdir -p island_game/build
       - name: Validate project and import
-        run: godot --headless --editor --path island_game --quit
+        run: /usr/local/bin/godot --headless --editor --path island_game --quit
       - name: Export APK
-        run: godot --headless --path island_game --export-debug "Android" island_game/build/Skybound-debug.apk
+        run: /usr/local/bin/godot --headless --path island_game --export-debug "Android" island_game/build/Skybound-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Skybound-Android-debug
