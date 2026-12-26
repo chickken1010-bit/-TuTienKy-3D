@@ -21,6 +21,7 @@ var crystal_count := 0
 var crystal_total := 5
 var portal_node: Node3D
 var quest_complete := false
+var portal_used := false
 
 func _ready() -> void:
 	_setup_input()
@@ -196,6 +197,25 @@ func _build_portal() -> void:
 	lamp.light_energy = 1.3
 	lamp.omni_range = 8.0
 	portal_node.add_child(lamp)
+	var trigger := Area3D.new()
+	trigger.name = "PortalTrigger"
+	trigger.collision_layer = 0
+	trigger.collision_mask = 1
+	var trigger_shape := CollisionShape3D.new()
+	var trigger_sphere := SphereShape3D.new()
+	trigger_sphere.radius = 2.6
+	trigger_shape.shape = trigger_sphere
+	trigger.add_child(trigger_shape)
+	trigger.body_entered.connect(_on_portal_body_entered)
+	portal_node.add_child(trigger)
+
+func _on_portal_body_entered(body: Node3D) -> void:
+	if body != player or not quest_complete or portal_used:
+		return
+	portal_used = true
+	player.global_position = Vector3(31, 10, -22)
+	player.velocity = Vector3.ZERO
+	status_label.text = "Cổng đã mở! Bạn đã đến Đảo Bình Minh."
 
 func _on_crystal_body_entered(body: Node3D, crystal: Area3D) -> void:
 	if body != player or not is_instance_valid(crystal):
