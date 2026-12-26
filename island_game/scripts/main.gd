@@ -15,6 +15,12 @@ var zoom := 8.0
 var hud: CanvasLayer
 var status_label: Label
 var action_rect := Rect2()
+var touch_positions: Dictionary = {}
+var last_pinch_distance := 0.0
+var crystal_count := 0
+var crystal_total := 5
+var portal_node: Node3D
+var quest_complete := false
 
 func _ready() -> void:
 	_setup_input()
@@ -143,11 +149,64 @@ func _build_trees() -> void:
 		_build_tree(Vector3(randf_range(23,37),7.2,randf_range(-28,-16)),randf_range(0.8,1.2))
 
 func _build_crystals() -> void:
-	for i in range(7):
-		var crystal := PrismMesh.new()
-		crystal.size = Vector3(0.8,2.0,0.8)
-		var c := _mesh_node(crystal, _mat(Color("#70e5f5"),0.18), Vector3(randf_range(-10,10),1.2,randf_range(-10,10)))
-		c.rotation.z = randf_range(-0.2,0.2)
+	for i in range(crystal_total):
+		var crystal_area := Area3D.new()
+		crystal_area.position = Vector3(-10.0 + float(i) * 4.0, 1.25, -4.0 if i % 2 == 0 else 4.0)
+		crystal_area.collision_layer = 0
+		crystal_area.collision_mask = 1
+		crystal_area.add_to_group("floating_crystals")
+		var crystal_mesh := PrismMesh.new()
+		crystal_mesh.size = Vector3(0.8, 1.8, 0.8)
+		var crystal := MeshInstance3D.new()
+		crystal.mesh = crystal_mesh
+		var glow := _mat(Color("#71eaff"), 0.16)
+		glow.emission_enabled = true
+		glow.emission = Color("#2acfff")
+		glow.emission_energy_multiplier = 1.6
+		crystal.material_override = glow
+		crystal_area.add_child(crystal)
+		var aura := OmniLight3D.new()
+		aura.light_color = Color("#62eaff")
+		aura.light_energy = 0.65
+		aura.omni_range = 4.0
+		crystal_area.add_child(aura)
+		var collision := CollisionShape3D.new()
+		var sphere := SphereShape3D.new()
+		sphere.radius = 1.35
+		collision.shape = sphere
+		crystal_area.add_child(collision)
+		crystal_area.body_entered.connect(_on_crystal_body_entered.bind(crystal_area))
+		add_child(crystal_area)
+	_build_portal()
+
+func _build_portal() -> void:
+	portal_node = Node3D.new()
+	portal_node.position = Vector3(0, 0.1, -13.5)
+	add_child(portal_node)
+	var ring := TorusMesh.new()
+	ring.inner_radius = 1.8
+	ring.outer_radius = 2.1
+	var gate := MeshInstance3D.new()
+	gate.mesh = ring
+	gate.rotation.x = PI / 2.0
+	gate.material_override = _mat(Color("#9e8cce"), 0.22)
+	portal_node.add_child(gate)
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color("#a98aff")
+	lamp.light_energy = 1.3
+	lamp.omni_range = 8.0
+	portal_node.add_child(lamp)
+
+func _on_crystal_body_entered(body: Node3D, crystal: Area3D) -> void:
+	if body != player or not is_instance_valid(crystal):
+		return
+	crystal_count += 1
+	crystal.queue_free()
+	if crystal_count >= crystal_total:
+		quest_complete = true
+		status_label.text = "Đã đủ tinh thể! Cổng dịch chuyển đã thức tỉnh."
+	else:
+		status_label.text = "Tinh thể ánh sao: %d/%d" % [crystal_count, crystal_total]
 
 func _build_bridge(a: Vector3, b: Vector3) -> void:
 	var length := a.distance_to(b)
@@ -215,8 +274,34 @@ func _build_hud() -> void:
 	glide.size = Vector2(160,68)
 	glide.add_theme_font_size_override("font_size",18)
 	glide.button_down.connect(func(): player.flying = true)
-	glide.button_up.connect(func(): player.flying = false)
+	glide.button_up.connect(func():
+		player.flying = false
+		player.fly_vertical = 0.0)
 	hud.add_child(glide)
+	var up := Button.new()
+	up.text = "BAY LÊN"
+	up.position = Vector2(900, 510)
+	up.size = Vector2(145, 62)
+	up.button_down.connect(func():
+		player.flying = true
+		player.fly_vertical = 1.0)
+	up.button_up.connect(func(): player.fly_vertical = 0.0)
+	hud.add_child(up)
+	var down := Button.new()
+	down.text = "HẠ ĐỘ CAO"
+	down.position = Vector2(900, 575)
+	down.size = Vector2(145, 62)
+	down.button_down.connect(func():
+		player.flying = true
+		player.fly_vertical = -1.0)
+	down.button_up.connect(func(): player.fly_vertical = 0.0)
+	hud.add_child(down)
+	var dash := Button.new()
+	dash.text = "LƯỚT NHANH"
+	dash.position = Vector2(1060, 500)
+	dash.size = Vector2(170, 62)
+	dash.pressed.connect(func(): player.dash_requested = true)
+	hud.add_child(dash)
 	var stick := Panel.new()
 	stick.position = Vector2(48,520)
 	stick.size = Vector2(150,150)
@@ -242,34 +327,69 @@ func _panel_style(color: Color, alpha: float) -> StyleBoxFlat:
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
+			touch_positions[event.index] = event.position
 			if event.position.x < get_viewport().get_visible_rect().size.x * 0.42 and joy_id == -1:
 				joy_id = event.index
 				joy_center = event.position
-			elif event.position.x >= get_viewport().get_visible_rect().size.x * 0.42:
+			elif event.position.x >= get_viewport().get_visible_rect().size.x * 0.42 and event.position.y < get_viewport().get_visible_rect().size.y * 0.68:
 				cam_ids.append(event.index)
+				if cam_ids.size() == 2:
+					last_pinch_distance = _pinch_distance()
 		else:
+			touch_positions.erase(event.index)
 			if event.index == joy_id:
 				joy_id = -1
 				joy_value = Vector2.ZERO
+				player.move_input = Vector2.ZERO
 			cam_ids.erase(event.index)
+			if cam_ids.size() < 2:
+				last_pinch_distance = 0.0
 	elif event is InputEventScreenDrag:
+		touch_positions[event.index] = event.position
 		if event.index == joy_id:
 			joy_value = ((event.position - joy_center) / 68.0).limit_length(1.0)
 			player.move_input = joy_value
-		elif event.index in cam_ids and cam_ids.size() == 1:
-			yaw -= event.relative.x * 0.006
-			pitch = clampf(pitch - event.relative.y * 0.004,-0.55,0.18)
-			player.camera_yaw = yaw
+		elif event.index in cam_ids:
+			if cam_ids.size() >= 2:
+				var distance := _pinch_distance()
+				if last_pinch_distance > 0.0:
+					zoom = clampf(zoom - (distance - last_pinch_distance) * 0.025, 4.2, 13.0)
+				last_pinch_distance = distance
+			else:
+				yaw -= event.relative.x * 0.006
+				pitch = clampf(pitch - event.relative.y * 0.004, -0.55, 0.18)
+				player.camera_yaw = yaw
 	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		yaw -= event.relative.x * 0.006
-		pitch = clampf(pitch - event.relative.y * 0.004,-0.55,0.18)
+		pitch = clampf(pitch - event.relative.y * 0.004, -0.55, 0.18)
 		player.camera_yaw = yaw
+
+func _pinch_distance() -> float:
+	if cam_ids.size() < 2:
+		return 0.0
+	var first: Vector2 = touch_positions.get(cam_ids[0], Vector2.ZERO)
+	var second: Vector2 = touch_positions.get(cam_ids[1], Vector2.ZERO)
+	return first.distance_to(second)
 
 func _process(delta: float) -> void:
 	if pivot and camera:
 		pivot.rotation.y = lerp_angle(pivot.rotation.y,yaw,delta*12.0)
 		pivot.rotation.x = lerp_angle(pivot.rotation.x,pitch,delta*10.0)
-		camera.position = camera.position.lerp(Vector3(0,2.5,zoom),delta*5.0)
-		camera.look_at(player.global_position + Vector3(0,0.75,0),Vector3.UP)
+		camera.position = camera.position.lerp(Vector3(0, 2.5, zoom), delta * 5.0)
+		var target := player.global_position + Vector3(0, 0.9, 0)
+		var desired := pivot.to_global(camera.position)
+		var query := PhysicsRayQueryParameters3D.create(target, desired)
+		query.exclude = [player.get_rid()]
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if not hit.is_empty():
+			camera.global_position = hit.position + hit.normal * 0.28
+		else:
+			camera.global_position = desired
+		camera.look_at(target, Vector3.UP)
+		if portal_node:
+			portal_node.rotate_y(delta * 0.18)
+		for crystal in get_tree().get_nodes_in_group("floating_crystals"):
+			crystal.rotate_y(delta * 0.8)
 	if status_label:
-		status_label.text = "Đảo nổi • Gió thuận • Tìm tinh thể ánh sao"
+		if not quest_complete:
+			status_label.text = "Nhiệm vụ: thu thập tinh thể ánh sao  %d/%d" % [crystal_count, crystal_total]
