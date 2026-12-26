@@ -270,6 +270,6 @@ func _process(delta: float) -> void:
 		pivot.rotation.y = lerp_angle(pivot.rotation.y,yaw,delta*12.0)
 		pivot.rotation.x = lerp_angle(pivot.rotation.x,pitch,delta*10.0)
 		camera.position = camera.position.lerp(Vector3(0,2.5,zoom),delta*5.0)
-		camera.look_at(Vector3(0,0.5,0),Vector3.UP)
+		camera.look_at(player.global_position + Vector3(0,0.75,0),Vector3.UP)
 	if status_label:
 		status_label.text = "Đảo nổi • Gió thuận • Tìm tinh thể ánh sao"
