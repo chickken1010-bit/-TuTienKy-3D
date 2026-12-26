@@ -128,7 +128,7 @@ func _physics_process(delta: float) -> void:
 		dash_requested = false
 	move_and_slide()
 	if dir.length() > 0.08:
-		rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), delta * 12.0)
+		rotation.y = lerp_angle(rotation.y, atan2(dir.x, -dir.z), delta * 12.0)
 	var moving := Vector2(velocity.x, velocity.z).length() > 0.6
 	var gait := 13.0 if speed > walk_speed else 10.5
 	var swing := sin(anim_clock * gait) * (0.5 if moving else 0.0)
