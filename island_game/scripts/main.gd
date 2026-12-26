@@ -376,8 +376,8 @@ func _process(delta: float) -> void:
 		pivot.rotation.y = lerp_angle(pivot.rotation.y,yaw,delta*12.0)
 		pivot.rotation.x = lerp_angle(pivot.rotation.x,pitch,delta*10.0)
 		camera.position = camera.position.lerp(Vector3(0, 2.5, zoom), delta * 5.0)
-		var target := player.global_position + Vector3(0, 0.9, 0)
-		var desired := pivot.to_global(camera.position)
+		var target: Vector3 = player.global_position + Vector3(0, 0.9, 0)
+		var desired: Vector3 = pivot.to_global(camera.position)
 		var query := PhysicsRayQueryParameters3D.create(target, desired)
 		query.exclude = [player.get_rid()]
 		var hit := get_world_3d().direct_space_state.intersect_ray(query)
