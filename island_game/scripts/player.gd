@@ -119,11 +119,12 @@ func _physics_process(delta: float) -> void:
 			velocity.y -= gravity * delta
 		if Input.is_action_just_pressed("jump") and is_on_floor():
 			velocity.y = jump_velocity
-	if dash_requested and dash_cooldown <= 0.0:
-		var dash_dir := dir if dir.length() > 0.1 else -global_transform.basis.z
-		velocity.x = dash_dir.x * 18.0
-		velocity.z = dash_dir.z * 18.0
-		dash_cooldown = 1.1
+	if dash_requested:
+		if dash_cooldown <= 0.0:
+			var dash_dir := dir if dir.length() > 0.1 else -global_transform.basis.z
+			velocity.x = dash_dir.x * 18.0
+			velocity.z = dash_dir.z * 18.0
+			dash_cooldown = 1.1
 		dash_requested = false
 	move_and_slide()
 	if dir.length() > 0.08:
