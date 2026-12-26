@@ -1,10 +1,25 @@
-# Skybound – Floating Isles
+# SKYBOUND — Floating Isles
 
-Prototype game 3D góc nhìn thứ ba cho Android, dựng bằng Godot 4.8, renderer Compatibility để ưu tiên thiết bị di động.
+A third-person 3D mobile adventure prototype built with Godot 4.8 and the Compatibility renderer.
 
-## Điều khiển
-- PC: WASD di chuyển, Space nhảy, giữ chuột phải và kéo để xoay camera.
-- Android: kéo joystick bên trái để di chuyển; vuốt bên phải để xoay camera; nút NHẢY và LƯỚT GIÓ ở góc phải.
+## Current prototype
+- Floating island hub, distant sky islands, stone bridges, stylized vegetation and luminous star crystals.
+- Procedural atmosphere: gradient sky, warm directional light, fog and glow.
+- Third-person player controller with acceleration, jump, sprint, aerial movement, and dash.
+- Touch joystick, independent camera drag, two-finger pinch zoom, camera obstruction raycast.
+- Collect five star crystals to awaken the portal.
 
-## Ghi chú
-Đây là prototype gameplay đầu tiên. Môi trường và nhân vật hiện được dựng procedural bằng mesh/material của Godot; chưa phải bản phát hành có model nhân vật rigged từ thư viện ngoài. Cần kiểm tra trên thiết bị Android thật trước khi xác nhận hiệu năng.
+## Controls
+- Android: drag left side to move; drag upper-right area to orbit camera; pinch upper-right area to zoom.
+- Buttons: Jump, Glide, Fly Up, Lower Altitude, Dash.
+- Desktop: WASD, Space, Shift, right mouse drag.
+
+## Build
+GitHub Actions workflow: `.github/workflows/skybound-android.yml`.
+The workflow exports `island_game/build/Skybound-debug.apk` as artifact `Skybound-Android-debug`.
+
+## Honest status
+This is an evolving prototype, not a finished open-world game. The avatar is currently a procedural mesh character with animated pivoted limbs; it is not yet an imported skinned humanoid rig. The island scenery is also procedural rather than a hand-authored environment asset pack. Touch input, collision and performance still require on-device validation.
+
+## Credits
+See [CREDITS.md](CREDITS.md). No third-party art/audio files are bundled at this stage.
