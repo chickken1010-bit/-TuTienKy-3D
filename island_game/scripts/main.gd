@@ -1,7 +1,7 @@
 extends Node3D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
-var player: CharacterBody3D
+var player
 var pivot: Node3D
 var camera: Camera3D
 var touch_roles := {}
