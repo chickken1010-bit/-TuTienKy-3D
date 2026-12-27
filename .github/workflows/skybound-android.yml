@@ -48,7 +48,9 @@ jobs:
       - name: Validate project and import
         run: /usr/local/bin/godot --headless --editor --path island_game --quit
       - name: Export APK
-        run: /usr/local/bin/godot --headless --path island_game --export-debug "Android" island_game/build/Skybound-debug.apk
+        run: |
+          mkdir -p island_game/build
+          /usr/local/bin/godot --headless --path island_game --export-debug "Android" build/Skybound-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Skybound-Android-debug
